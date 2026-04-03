@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>web socket</title>
+    <link rel="icon" href="./favicon.ico">
+</head>
+<body>
+    <h1>estatus</h1>
+    <p id="status">conectando...</p>
+
+    <button id="btn-disconnect">
+        disconnect
+    </button>
+
+    <button id="btn-connect">
+        connect
+    </button>
+
+    <form id="message-form" style="display: none;">
+        <h1>Mesages</h1>
+        <input type="text" id="message-input" placeholder="Escribe un mensaje...">
+        <button id="send" type="submit">Enviar</button>
+    </form>
+    <!-- Contenedor para mostrar los mensajes recibidos -->
+    <ul id="messages"> </ul>
+
+    <script>
+        // Crear Cookies
+        const session = {
+            id:1,
+            sessionId: 'Abc123'
+        }
+        const jwtToken = 'MiToken-JWT';
+        document.cookie = `session=${JSON.stringify(session)}`;
+        document.cookie = `X-token=${jwtToken}`;
+
+
+        let socket;
+        const status = document.querySelector('#status');
+        const messageForm = document.querySelector('#message-form');
+        const messageInput = document.querySelector('#message-input');
+        const messagesContainer = document.querySelector('#messages');
+
+        const btnDisconnect = document.querySelector('#btn-disconnect');
+        const btnConnect = document.querySelector('#btn-connect');
+
+        const creaeWebSocket = () => 
+        {
+            const channelId = 'mi-canal-personalizado'; // Nombre del canal al que te quieres suscribir
+           const socket = new WebSocket(`ws://localhost:3100?channelId=${channelId}`); // Conectar al servidor WebSocket con el canal como parámetro    
+
+           socket.onopen = () => 
+            {
+               console.log('websocket conectado');
+
+               messageForm.style.display = 'block';
+               status.textContent = 'conectado';
+
+            };
+
+            socket.onclose = () => 
+            {
+                console.log('websocket desconectado');
+                messageForm.style.display = 'none';
+                status.textContent = 'desconectado';
+
+            };
+
+            socket.onerror = (event) => {
+                console.log({ error : event});
+            };
+
+            socket.onmessage = (event) => 
+            {
+                console.log({ message: event.data });
+               showMessage(event.data);
+            };
+
+        return socket;
+
+        };
+
+        socket = creaeWebSocket();
+
+
+
+        btnDisconnect.addEventListener('click', () => 
+        {
+            if (socket.readyState != WebSocket.OPEN) return;
+            socket.close();
+           // status.textContent = 'desconectado'   
+        })  
+        btnConnect.addEventListener('click', () => 
+        {
+            if (socket.readyState === WebSocket.OPEN) return;
+            //socket = new WebSocket('ws://localhost:3100');
+            //status.textContent = 'conectado';
+            //messageForm.style.display = 'block'   
+            socket = creaeWebSocket();
+        });
+
+        messageForm.addEventListener('submit', (event) => 
+        {
+            event.preventDefault();
+            
+            if (!messageInput.value && messageInput.value.length === 0) return;
+
+            socket.send(messageInput.value);
+            //showMessage(messageInput.value);
+            messageInput.value = '';
+        });
+
+        const showMessage = (message) => 
+        {
+            const li = document.createElement('li');
+            li.textContent = message;
+            messagesContainer.appendChild(li);
+        };
+
+    </script>
+
+</body>
+</html>
